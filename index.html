@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Einmaleins Arcade – Klasse 1–3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0d1f;font-family:'Press Start 2P',monospace;color:#fff;min-height:100vh}
+#app{width:100%;max-width:480px;margin:0 auto;padding:14px;position:relative}
+
+.stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle 2s infinite alternate}
+@keyframes twinkle{0%{opacity:.15}100%{opacity:.9}}
+
+.hud{position:relative;z-index:10;display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.05);border:2px solid #2a2a4a;border-radius:8px;padding:10px 14px;margin-bottom:10px}
+.hud-block{text-align:center}
+.hud-label{font-size:6px;color:#666;margin-bottom:4px}
+.hud-val{font-size:13px}
+.hud-val.gold{color:#f5c518}
+.level-badge{background:linear-gradient(135deg,#be185d,#9333ea);border:2px solid #f472b6;border-radius:6px;padding:4px 10px;font-size:8px;color:#fce7f3}
+
+.timer-wrap{position:relative;z-index:10;margin-bottom:10px}
+.timer-bg{height:10px;background:#111;border:2px solid #222;border-radius:5px;overflow:hidden}
+.timer-fill{height:100%;border-radius:4px;transition:width .1s linear,background .3s}
+.timer-lbl{font-size:6px;color:#555;text-align:right;margin-top:2px}
+
+.combo-bar{position:relative;z-index:10;text-align:center;font-size:7px;color:#f472b6;min-height:16px;margin-bottom:8px}
+
+.q-card{position:relative;z-index:10;background:rgba(255,255,255,0.04);border:2px solid #2a2a4a;border-radius:14px;padding:24px 16px;text-align:center;margin-bottom:12px;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.q-card.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.q-card.flash{animation:flashG .4s}
+@keyframes flashG{0%,100%{background:rgba(255,255,255,0.04)}50%{background:rgba(134,239,172,0.18)}}
+
+.q-text{font-size:30px;color:#fff;letter-spacing:2px;margin-bottom:4px;line-height:1.4}
+.q-text .op{color:#f472b6;margin:0 6px}
+.q-text .eq{color:#555;margin-left:6px}
+.table-hint{font-size:7px;color:#4a4a7a;margin-top:6px}
+
+.choices{position:relative;z-index:10;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.choice-btn{background:rgba(255,255,255,0.05);border:2px solid #2a2a4a;border-radius:10px;padding:16px 8px;font-family:'Press Start 2P',monospace;font-size:16px;color:#fff;cursor:pointer;text-align:center;transition:all .12s;user-select:none}
+.choice-btn:hover{background:rgba(244,114,182,0.15);border-color:#be185d}
+.choice-btn:active{transform:scale(0.95)}
+.choice-btn.correct{background:rgba(134,239,172,0.2);border-color:#16a34a;color:#86efac;animation:pop .3s}
+.choice-btn.wrong{background:rgba(248,113,113,0.18);border-color:#b91c1c;color:#fca5a5}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.score-pop{position:fixed;pointer-events:none;font-size:13px;font-family:'Press Start 2P',monospace;z-index:999;animation:floatUp .9s ease forwards}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-55px) scale(1.3)}}
+
+.screen{position:relative;z-index:10;text-align:center;padding:20px 8px}
+.screen-title{font-size:20px;color:#f472b6;margin-bottom:6px;text-shadow:0 0 18px #be185d}
+.screen-sub{font-size:7px;color:#666;margin-bottom:22px;line-height:2}
+.big-btn{display:inline-block;background:linear-gradient(135deg,#be185d,#9333ea);border:3px solid #f472b6;border-radius:10px;padding:13px 24px;font-family:'Press Start 2P',monospace;font-size:10px;color:#fff;cursor:pointer;margin:6px;transition:all .15s}
+.big-btn:hover{transform:scale(1.05);box-shadow:0 0 18px rgba(244,114,182,0.4)}
+.big-btn:active{transform:scale(0.97)}
+.big-btn.sec{background:rgba(255,255,255,0.06);border-color:#333}
+
+.result-score{font-size:34px;color:#f5c518;margin:14px 0;text-shadow:0 0 16px #f5c518}
+.result-msg{font-size:8px;color:#f472b6;margin-bottom:6px;line-height:2}
+.result-detail{font-size:7px;color:#444;margin-bottom:18px;line-height:2.2}
+
+.lu-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.88);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lu-text{font-size:22px;color:#f5c518;text-shadow:0 0 28px #f5c518;margin-bottom:10px;animation:pulse .6s infinite alternate}
+.lu-sub{font-size:9px;color:#f472b6;margin-bottom:6px}
+.lu-info{font-size:7px;color:#555}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+
+.hs-list{text-align:left;max-width:280px;margin:0 auto 18px;border:1px solid #1a1a2e;border-radius:8px;overflow:hidden}
+.hs-row{display:flex;justify-content:space-between;padding:8px 14px;font-size:7px;border-bottom:1px solid #111}
+.hs-row:last-child{border-bottom:none}
+.hs-row:nth-child(odd){background:rgba(255,255,255,0.02)}
+.hs-row.hi{background:rgba(190,24,93,0.2)}
+.hs-row .rank{color:#666;width:20px}
+.hs-row .name{color:#ccc;flex:1;margin-left:8px}
+.hs-row .pts{color:#f5c518}
+.hearts{font-size:15px;letter-spacing:1px}
+
+.mode-row{display:flex;gap:8px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
+.mode-pill{padding:7px 12px;border:2px solid #2a2a4a;border-radius:20px;font-size:7px;cursor:pointer;color:#888;transition:all .15s}
+.mode-pill.active{border-color:#f472b6;color:#f472b6;background:rgba(244,114,182,0.1)}
+
+.diff-row{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+.diff-pill{padding:6px 10px;border:2px solid #2a2a4a;border-radius:6px;font-size:6px;cursor:pointer;color:#555;transition:all .15s}
+.diff-pill.active{border-color:#9333ea;color:#c084fc;background:rgba(147,51,234,0.1)}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div id="app">
+
+  <div id="main-screen" class="screen">
+    <div style="font-size:40px;margin-bottom:8px">⭐</div>
+    <div class="screen-title">EINMALEINS<br>ARCADE</div>
+    <div class="screen-sub">Zahlenraum bis 100 · Klasse 1–3<br>Wähle deine Reihe:</div>
+
+    <div class="mode-row" id="table-select">
+      <div class="mode-pill active" data-t="0">Alle</div>
+      <div class="mode-pill" data-t="2">2er</div>
+      <div class="mode-pill" data-t="3">3er</div>
+      <div class="mode-pill" data-t="4">4er</div>
+      <div class="mode-pill" data-t="5">5er</div>
+      <div class="mode-pill" data-t="6">6er</div>
+      <div class="mode-pill" data-t="7">7er</div>
+      <div class="mode-pill" data-t="8">8er</div>
+      <div class="mode-pill" data-t="9">9er</div>
+      <div class="mode-pill" data-t="10">10er</div>
+    </div>
+
+    <div style="font-size:7px;color:#555;margin-bottom:8px">Schwierigkeit:</div>
+    <div class="diff-row" id="diff-select">
+      <div class="diff-pill active" data-d="easy">🌟 Leicht</div>
+      <div class="diff-pill" data-d="medium">⚡ Mittel</div>
+      <div class="diff-pill" data-d="hard">🔥 Schwer</div>
+    </div>
+
+    <div style="margin-top:18px">
+      <button class="big-btn" onclick="startGame()">▶ SPIELEN</button>
+      <button class="big-btn sec" onclick="showHS()">🏆 HIGHSCORES</button>
+    </div>
+  </div>
+
+  <div id="game-screen" style="display:none">
+    <div class="hud">
+      <div class="hud-block"><div class="hud-label">PUNKTE</div><div class="hud-val gold" id="score-d">0</div></div>
+      <div class="hud-block"><div class="hud-label">LEVEL</div><div class="level-badge" id="level-d">1</div></div>
+      <div class="hud-block"><div class="hud-label">LEBEN</div><div class="hearts" id="hearts-d">❤️❤️❤️</div></div>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-bg"><div class="timer-fill" id="timer-bar" style="width:100%;background:#4ade80"></div></div>
+      <div class="timer-lbl" id="timer-lbl">20s</div>
+    </div>
+
+    <div class="combo-bar" id="combo-bar"></div>
+
+    <div class="q-card" id="q-card">
+      <div class="q-text" id="q-text"></div>
+      <div class="table-hint" id="table-hint"></div>
+    </div>
+
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <div id="result-screen" style="display:none" class="screen">
+    <div style="font-size:38px;margin-bottom:8px" id="r-emoji"></div>
+    <div class="screen-title" style="font-size:15px" id="r-title"></div>
+    <div class="result-score" id="r-score"></div>
+    <div class="result-msg" id="r-msg"></div>
+    <div class="result-detail" id="r-detail"></div>
+    <button class="big-btn" onclick="startGame()">▶ NOCHMAL</button>
+    <button class="big-btn sec" onclick="showMain()">🏠 MENÜ</button>
+  </div>
+
+  <div id="hs-screen" style="display:none" class="screen">
+    <div class="screen-title" style="font-size:14px">🏆 HIGHSCORES</div>
+    <div style="font-size:7px;color:#555;margin-bottom:14px">Deine besten Ergebnisse</div>
+    <div class="hs-list" id="hs-list"></div>
+    <button class="big-btn sec" onclick="showMain()">🏠 ZURÜCK</button>
+  </div>
+</div>
+
+<script>
+const starsEl=document.getElementById('stars');
+for(let i=0;i<55;i++){const s=document.createElement('div');s.className='star';s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${Math.random()*2+1}px;height:${Math.random()*2+1}px;animation-delay:${Math.random()*3}s;animation-duration:${Math.random()*2+1.5}s`;starsEl.appendChild(s);}
+
+let selectedTable=0,difficulty='easy';
+let score=0,lives=3,level=1,combo=0,qCorrect=0,qTotal=0;
+let timerVal=0,timerMax=20,timerInterval=null,answered=false;
+let highscores=[];
+let currentCorrect=null;
+
+const diffConfig={easy:{time:20,opts:4},medium:{time:12,opts:4},hard:{time:8,opts:4}};
+
+document.querySelectorAll('#table-select .mode-pill').forEach(p=>{
+  p.addEventListener('click',()=>{
+    document.querySelectorAll('#table-select .mode-pill').forEach(x=>x.classList.remove('active'));
+    p.classList.add('active');
+    selectedTable=parseInt(p.dataset.t);
+  });
+});
+document.querySelectorAll('#diff-select .diff-pill').forEach(p=>{
+  p.addEventListener('click',()=>{
+    document.querySelectorAll('#diff-select .diff-pill').forEach(x=>x.classList.remove('active'));
+    p.classList.add('active');
+    difficulty=p.dataset.d;
+  });
+});
+
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+
+function genQ(){
+  let a,b;
+  if(selectedTable===0){a=rand(1,10);b=rand(1,10);}
+  else{a=selectedTable;b=rand(1,10);}
+  if(Math.random()<0.5){let t=a;a=b;b=t;}
+  return{a,b,ans:a*b};
+}
+
+function makeWrongOptions(correct,a,b){
+  const opts=new Set([correct]);
+  const strategies=[()=>correct+rand(1,3)*a,()=>correct-rand(1,2)*b,()=>(a+1)*b,()=>a*(b+1),()=>correct+rand(1,4),()=>correct-rand(1,4),()=>(a-1)*b,()=>a*(b-1),()=>correct+10,()=>correct-10];
+  let tries=0;
+  while(opts.size<4&&tries<40){const fn=strategies[rand(0,strategies.length-1)];const v=fn();if(v>0&&v!==correct&&v<=100)opts.add(v);tries++;}
+  while(opts.size<4){const v=rand(1,100);if(!opts.has(v))opts.add(v);}
+  return shuffle([...opts]);
+}
+
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+function startGame(){
+  score=0;lives=3;level=1;combo=0;qCorrect=0;qTotal=0;
+  timerMax=diffConfig[difficulty].time;
+  showScreen('game-screen');updateHUD();loadQ();
+}
+
+function loadQ(){
+  answered=false;
+  timerMax=Math.max(6,diffConfig[difficulty].time-(level-1)*0.8);
+  const q=genQ();
+  currentCorrect=q.ans;
+  document.getElementById('q-text').innerHTML=`${q.a} <span class="op">×</span> ${q.b} <span class="eq">=</span> ?`;
+  const hint=document.getElementById('table-hint');
+  if(difficulty==='easy'&&selectedTable!==0){hint.textContent=`${q.a}er Reihe: ${q.a} · ${q.b}`;}
+  else{hint.textContent='';}
+  const opts=makeWrongOptions(currentCorrect,q.a,q.b);
+  const choicesEl=document.getElementById('choices');
+  choicesEl.innerHTML='';
+  opts.forEach(val=>{
+    const btn=document.createElement('div');btn.className='choice-btn';btn.textContent=val;
+    btn.addEventListener('click',()=>choose(btn,val));choicesEl.appendChild(btn);
+  });
+  document.getElementById('q-card').className='q-card';
+  startTimer();qTotal++;
+}
+
+function startTimer(){
+  clearInterval(timerInterval);timerVal=timerMax;updateTimerBar();
+  timerInterval=setInterval(()=>{timerVal-=0.1;if(timerVal<=0){clearInterval(timerInterval);timeOut();}updateTimerBar();},100);
+}
+
+function updateTimerBar(){
+  const pct=Math.max(0,(timerVal/timerMax)*100);
+  const bar=document.getElementById('timer-bar');
+  bar.style.width=pct+'%';bar.style.background=pct>50?'#4ade80':pct>25?'#facc15':'#f87171';
+  document.getElementById('timer-lbl').textContent=Math.ceil(timerVal)+'s';
+}
+
+function timeOut(){
+  if(answered)return;answered=true;combo=0;updateCombo();
+  document.querySelectorAll('.choice-btn').forEach(btn=>{if(parseInt(btn.textContent)===currentCorrect)btn.classList.add('correct');else btn.style.opacity='0.3';});
+  loseLife();showPop('⏰ Zeit!','#f87171');setTimeout(next,900);
+}
+
+function choose(btn,val){
+  if(answered)return;answered=true;clearInterval(timerInterval);
+  if(val===currentCorrect){
+    btn.classList.add('correct');combo++;qCorrect++;
+    const pts=10+Math.floor(timerVal*1.5)+(combo>1?(combo-1)*5:0);
+    score+=pts;showPop('+'+pts+(combo>1?` 🔥x${combo}`:''),'#86efac');
+    updateCombo();checkLevelUp();document.getElementById('q-card').classList.add('flash');
+  } else {
+    btn.classList.add('wrong');combo=0;updateCombo();
+    document.querySelectorAll('.choice-btn').forEach(b=>{if(parseInt(b.textContent)===currentCorrect)b.classList.add('correct');else if(b!==btn)b.style.opacity='0.3';});
+    loseLife();showPop(`✗ ${currentCorrect}`,'#fca5a5');document.getElementById('q-card').classList.add('shake');
+  }
+  updateHUD();setTimeout(next,700);
+}
+
+function next(){if(lives<=0)gameOver();else loadQ();}
+function loseLife(){lives=Math.max(0,lives-1);updateHUD();}
+
+function updateHUD(){
+  document.getElementById('score-d').textContent=score;
+  document.getElementById('level-d').textContent=level;
+  const h=['❤️','❤️','❤️'];for(let i=0;i<3-lives;i++)h[2-i]='🖤';
+  document.getElementById('hearts-d').textContent=h.join('');
+}
+
+function updateCombo(){
+  const cb=document.getElementById('combo-bar');
+  if(combo>=3)cb.textContent=`🔥 ${combo}x COMBO! +${(combo-1)*5} Bonus`;
+  else if(combo===2)cb.textContent='🔥 2x COMBO!';
+  else cb.textContent='';
+}
+
+function checkLevelUp(){
+  const thresh=[0,4,10,18,28,40,54,70,88,108];
+  if(level<10&&qCorrect>=thresh[level]){level++;showLU();}
+}
+
+function showLU(){
+  const ov=document.createElement('div');ov.className='lu-overlay';
+  ov.innerHTML=`<div class="lu-text">LEVEL ${level}!</div><div class="lu-sub">⭐ Toll gemacht! ⭐</div><div class="lu-info">Weiter so!</div>`;
+  document.body.appendChild(ov);setTimeout(()=>ov.remove(),1400);
+}
+
+function showPop(text,color){
+  const el=document.createElement('div');el.className='score-pop';el.style.color=color;el.textContent=text;
+  const card=document.getElementById('q-card');const rect=card.getBoundingClientRect();
+  el.style.left=(rect.left+rect.width/2-40)+'px';el.style.top=(rect.top+20)+'px';
+  document.body.appendChild(el);setTimeout(()=>el.remove(),900);
+}
+
+function gameOver(){
+  clearInterval(timerInterval);
+  highscores.push({pts:score,level,pct:qTotal>0?Math.round(qCorrect/qTotal*100):0});
+  highscores.sort((a,b)=>b.pts-a.pts);if(highscores.length>8)highscores=highscores.slice(0,8);
+  showScreen('result-screen');
+  const pct=qTotal>0?Math.round(qCorrect/qTotal*100):0;
+  let emoji,title,msg;
+  if(score>=150){emoji='🏆';title='CHAMPION!';msg='Absolut fantastisch!';}
+  else if(score>=80){emoji='⭐';title='SUPER!';msg='Sehr gut gemacht!';}
+  else if(score>=40){emoji='👍';title='GUT!';msg='Weiter üben!';}
+  else{emoji='💪';title='NICHT AUFGEBEN!';msg='Du schaffst das!';}
+  document.getElementById('r-emoji').textContent=emoji;
+  document.getElementById('r-title').textContent=title;
+  document.getElementById('r-score').textContent=score+' PTS';
+  document.getElementById('r-msg').textContent=msg;
+  document.getElementById('r-detail').innerHTML=`Level erreicht: ${level}<br>Richtig: ${qCorrect} / ${qTotal} (${pct}%)<br>Höchste Combo: ${combo}x`;
+}
+
+function showHS(){
+  showScreen('hs-screen');
+  const list=document.getElementById('hs-list');
+  if(!highscores.length){list.innerHTML='<div class="hs-row"><div class="name" style="color:#333">Noch keine Einträge</div></div>';return;}
+  list.innerHTML=highscores.map((h,i)=>`<div class="hs-row ${i===0?'hi':''}"><div class="rank">${['🥇','🥈','🥉'][i]||'#'+(i+1)}</div><div class="name">Spieler</div><div class="pts">${h.pts} pts</div></div>`).join('');
+}
+
+function showMain(){showScreen('main-screen');}
+function showScreen(id){
+  ['main-screen','game-screen','result-screen','hs-screen'].forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById(id).style.display='';
+  if(id!=='game-screen')clearInterval(timerInterval);
+}
+</script>
+</body>
+</html>
